@@ -1,0 +1,39 @@
+{
+  "name": "finance-bot",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w @finance/web",
+    "dev:worker": "wrangler dev",
+    "build": "npm run build -w @finance/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc -p packages/shared --noEmit && tsc -p apps/worker --noEmit && tsc -p apps/web --noEmit && tsc -p tests --noEmit",
+    "test": "vitest run",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build",
+    "db:migrate:local": "wrangler d1 migrations apply finance-bot --local",
+    "db:migrate:remote": "wrangler d1 migrations apply finance-bot --remote",
+    "check:gemini": "vitest run tests/gemini.live.test.ts",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261125.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.168.0"
+  }
+}

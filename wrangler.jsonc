@@ -1,0 +1,50 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "finance-bot",
+	"main": "apps/worker/src/index.ts",
+	"compatibility_date": "2026-11-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true
+	},
+	// Web Dashboard + Mini App are served from the same origin as the API.
+	"assets": {
+		"directory": "apps/web/dist",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*",
+			"/telegram/*"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "finance-bot",
+			// Replace with the id printed by `wrangler d1 create finance-bot`.
+			"database_id": "df432b6f-2c91-4a3b-8b74-53c36fb4e6e2",
+			"migrations_dir": "migrations"
+		}
+	],
+	// One centralized scheduler (UTC). The worker converts to each user's timezone.
+	"triggers": {
+		"crons": [
+			"0 * * * *"
+		]
+	},
+	// Non-secret config only. Secrets: `wrangler secret put <NAME>`.
+	"vars": {
+		"APP_NAME": "Finance Bot",
+		"APP_ENV": "production",
+		"APP_TIMEZONE": "Asia/Ho_Chi_Minh",
+		"APP_CURRENCY": "VND",
+		// Đổi thành địa chỉ của bạn (README bước 6).
+		"APP_URL": "https://finance-bot.haothienpro1412.workers.dev",
+		"AI_ENABLED": "true",
+		"AI_MAX_REQUESTS_PER_DAY": "80",
+		"GEMINI_MODEL": "gemini-3.5-flash-lite",
+		"LOG_LEVEL": "info"
+	}
+}

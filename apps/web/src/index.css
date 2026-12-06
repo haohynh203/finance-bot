@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* "Sổ thu chi": jade ink on cool paper; red and green are reserved for money, marigold for warnings. */
+:root {
+  --bg: #f2f5f4;
+  --card: #ffffff;
+  --fg: #10201d;
+  --muted: #566862;
+  --border: #dde5e2;
+  --primary: #0f6b5c;
+  --primary-fg: #ffffff;
+  --income: #08784a;
+  --expense: #b3263e;
+  --warn: #a96a00;
+  --statement: #0d3b34;
+  --statement-fg: #f1faf7;
+  --statement-muted: #a9cbc2;
+  --statement-in: #5fd6a0;
+  --statement-out: #ff9aa8;
+}
+.dark {
+  --bg: #0c1312;
+  --card: #131d1b;
+  --fg: #e9f1ee;
+  --muted: #93a8a1;
+  --border: #23332f;
+  --primary: #4fc3a9;
+  --primary-fg: #06201a;
+  --income: #5fd6a0;
+  --expense: #ff8a9b;
+  --warn: #f0b447;
+  --statement: #12312b;
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warn: var(--warn);
+  --color-statement: var(--statement);
+  --color-statement-fg: var(--statement-fg);
+  --color-statement-muted: var(--statement-muted);
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  min-height: var(--tg-viewport-stable-height, 100dvh);
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  letter-spacing: -0.01em;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+dialog {
+  color: var(--fg);
+  background: var(--card);
+}
+dialog::backdrop {
+  background: rgb(4 16 13 / 0.55);
+}
+/* Phones: dialogs become bottom sheets, within thumb reach. */
+@media (max-width: 640px) {
+  dialog {
+    margin: auto 0 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 1.25rem 1.25rem 0 0 !important;
+    max-height: 92dvh !important;
+  }
+}
+input,
+select,
+textarea {
+  font-size: 16px;
+  accent-color: var(--primary);
+}
+/* iOS Safari / Telegram iOS give date inputs a fixed intrinsic width that spills out of narrow columns. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.625rem;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+  margin: 0;
+}
+.scroll-quiet {
+  scrollbar-width: none;
+}
+.scroll-quiet::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

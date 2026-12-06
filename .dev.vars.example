@@ -1,0 +1,17 @@
+# Copy to .dev.vars for `wrangler dev`. NEVER commit .dev.vars.
+APP_NAME=Finance Bot
+APP_ENV=development
+APP_TIMEZONE=Asia/Ho_Chi_Minh
+APP_CURRENCY=VND
+APP_URL=http://localhost:8787
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_ALLOWED_USER_IDS=
+# Optional: one group chat id (negative number) where the bot may also work
+TELEGRAM_ALLOWED_GROUP_ID=
+GEMINI_API_KEY=
+GEMINI_MODEL=
+AI_ENABLED=false
+AI_MAX_REQUESTS_PER_DAY=80
+SESSION_SECRET=
+LOG_LEVEL=info
