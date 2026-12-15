@@ -15,7 +15,7 @@ async function setup(extra = {}) {
   const t = makeEnv(extra);
   const u = await makeUser(t.db);
   const token = await createIngestToken(t.db, TEST_SECRET, u.user.id);
-  const telegram: Array<{ text: string; buttons?: Array<Array<{ callback_data?: string }>> }> = [];
+  const telegram: Array<{ text: string; buttons?: Array<Array<{ text: string; callback_data?: string }>> }> = [];
   let gemini: ((url: string) => Response) | null = null;
   vi.stubGlobal(
     "fetch",

@@ -22,7 +22,7 @@ export function useAction<V>(fn: (v: V) => Promise<unknown>, success?: string, o
   return useMutation({
     mutationFn: fn,
     onSuccess: async () => {
-      await qc.invalidateQueries();
+      await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "me" });
       if (success) toast(success);
       onDone?.();
     },

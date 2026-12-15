@@ -9,14 +9,16 @@ import { listSubscriptions } from "./subscriptions";
 
 export async function dashboard(db: Db, userId: string, tz: string, range: DateRange) {
   const month = periodRange("month", Date.now(), tz);
+  const balanceP = totalBalance(db, userId);
+  const monthSumP = summary(db, userId, month.start, month.end);
   const [balance, monthSum, rangeSum, series, categories, history, comparison, budgets, goals, subs, recent, debts] =
     await Promise.all([
-      totalBalance(db, userId),
-      summary(db, userId, month.start, month.end),
-      summary(db, userId, range.start, range.end),
+      balanceP,
+      monthSumP,
+      range.start === month.start && range.end === month.end ? monthSumP : summary(db, userId, range.start, range.end),
       timeseries(db, userId, range, tz),
       byCategory(db, userId, range.start, range.end),
-      balanceHistory(db, userId, range, tz),
+      balanceHistory(db, userId, range, tz, balanceP),
       monthlyComparison(db, userId, tz),
       listBudgets(db, userId, tz),
       listGoals(db, userId),

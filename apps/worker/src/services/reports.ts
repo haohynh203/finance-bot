@@ -156,10 +156,11 @@ export async function balanceHistory(
   userId: string,
   range: DateRange,
   tz: string,
+  currentBalance?: number | Promise<number>,
 ): Promise<Array<{ date: string; balance: number }>> {
   const off = tzOffsetMs(range.start, tz);
   const [cur, rows] = await Promise.all([
-    totalBalance(db, userId),
+    currentBalance ?? totalBalance(db, userId),
     db.all<{ d: string; delta: number }>(
       `SELECT strftime('%Y-%m-%d', (t.occurred_at + ${off}) / 1000, 'unixepoch') AS d,
               SUM(CASE WHEN w.include_in_total = 1 AND w.archived = 0 THEN t.wallet_delta ELSE 0 END)

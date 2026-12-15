@@ -52,7 +52,9 @@ export default function Wallets() {
           Thêm ví
         </Button>
       </div>
-      <p className="text-sm text-muted">Finance Bot chỉ là sổ thu chi: không kết nối ngân hàng, không chuyển tiền thật.</p>
+      <p className="text-sm text-muted">
+        Finance Bot chỉ là sổ thu chi: không kết nối ngân hàng, không chuyển tiền thật.
+      </p>
       {q.isLoading ? (
         <Skeleton />
       ) : q.error ? (
