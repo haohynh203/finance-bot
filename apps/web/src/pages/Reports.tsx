@@ -6,10 +6,11 @@ import { usePeriodQuery } from "../features/PeriodPicker";
 import { useAction, useApi } from "../hooks/data";
 import { download } from "../lib/api";
 import { formatDate } from "../lib/format";
-import type { BudgetStatus, FullReport, GoalDto, SeriesPoint, SubDto } from "../lib/types";
+import type { BudgetStatus, FullReport, GoalDto, SeriesPoint, SubDto, TagStat } from "../lib/types";
 
 type Report = FullReport & {
   series: { points: SeriesPoint[] };
+  tags: TagStat[];
   budgets: BudgetStatus[];
   subscriptions: SubDto[];
   goals: GoalDto[];
@@ -73,6 +74,62 @@ export default function Reports() {
         </Card>
         <Card title="Danh mục chi nhiều nhất">
           <CategoryChart data={r.topCategories} />
+          {r.topCategories.length > 0 && (
+            <ul className="mt-3 divide-y divide-border text-sm">
+              {r.topCategories.map((c) => {
+                const delta =
+                  c.change === null || c.change === undefined
+                    ? c.previousTotal
+                      ? ""
+                      : "mới"
+                    : `${c.change > 0 ? "+" : ""}${c.change}%`;
+                return (
+                  <li key={c.categoryId ?? "none"} className="flex items-center justify-between gap-2 py-1.5">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                      <span className="truncate">{c.name}</span>
+                    </span>
+                    <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+                      <span>{formatVnd(c.total)}</span>
+                      {delta && (
+                        <span
+                          className={
+                            c.change && c.change > 0
+                              ? "text-xs text-danger"
+                              : c.change && c.change < 0
+                                ? "text-xs text-ok"
+                                : "text-xs text-muted"
+                          }
+                        >
+                          {delta}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+        <Card title="Thẻ / Sự kiện">
+          {r.tags.length ? (
+            <ul className="divide-y divide-border">
+              {r.tags.map((t) => (
+                <li key={t.tag} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <span className="min-w-0 truncate">
+                    #{t.tag} <span className="text-xs text-muted">· {t.count} GD</span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {t.expense > 0 ? `-${formatVnd(t.expense)}` : ""}
+                    {t.expense > 0 && t.income > 0 ? " / " : ""}
+                    {t.income > 0 ? `+${formatVnd(t.income)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty text="Chưa có giao dịch gắn thẻ trong kỳ này. Thêm thẻ khi ghi chi cho chuyến đi hoặc sự kiện." />
+          )}
         </Card>
         <Card title="Ngân sách (kỳ hiện tại)">
           {r.budgets.length ? (

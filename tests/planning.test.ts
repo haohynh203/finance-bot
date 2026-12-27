@@ -15,7 +15,7 @@ import {
   paySubscription,
   skipSubscription,
 } from "../apps/worker/src/services/subscriptions";
-import { totalBalance } from "../apps/worker/src/services/reports";
+import { buildReport, byTag, totalBalance } from "../apps/worker/src/services/reports";
 import { listWallets } from "../apps/worker/src/services/wallets";
 import { createLogger } from "../apps/worker/src/utils/logger";
 import { periodRange } from "../packages/shared/src";
@@ -306,5 +306,48 @@ describe("notification destination", () => {
     };
     expect(await run("1001")).toEqual([-100500]);
     expect(await run("1001,1002")).toEqual([1001]);
+  });
+});
+
+describe("reports: tags and category deltas", () => {
+  it("groups transactions by tag and computes parent-category change vs previous period", async () => {
+    const cur = periodRange("month", Date.now(), TZ);
+    const prevAt = cur.start - 86_400_000;
+    await createTransaction(
+      t.db,
+      a.user.id,
+      { type: "expense", walletId: a.cash.id, amount: 100_000, categoryId: a.cat("food"), occurredAt: prevAt },
+      { source: "test" },
+    );
+    await createTransaction(
+      t.db,
+      a.user.id,
+      {
+        type: "expense",
+        walletId: a.cash.id,
+        amount: 150_000,
+        categoryId: a.cat("food"),
+        tags: ["dalat"],
+        occurredAt: cur.start + 1000,
+      },
+      { source: "test" },
+    );
+    await createTransaction(
+      t.db,
+      a.user.id,
+      {
+        type: "refund",
+        walletId: a.cash.id,
+        amount: 20_000,
+        categoryId: a.cat("food"),
+        tags: ["dalat"],
+        occurredAt: cur.start + 2000,
+      },
+      { source: "test" },
+    );
+    const tags = await byTag(t.db, a.user.id, cur.start, cur.end);
+    expect(tags).toEqual([{ tag: "dalat", income: 0, expense: 130_000, net: -130_000, count: 2 }]);
+    const report = await buildReport(t.db, a.user.id, cur, TZ);
+    expect(report.topCategories[0]).toMatchObject({ total: 130_000, previousTotal: 100_000, change: 30 });
   });
 });

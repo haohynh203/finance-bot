@@ -274,8 +274,8 @@ describe("tên ví viết thẳng trong câu", () => {
 describe("several entries without commas, selling, and common places", () => {
   it("splits amounts that each close their own words", () => {
     expect(parse("ăn sáng 30k ăn trưa 50k").items).toMatchObject([
-      { kind: "expense", amount: 30_000, title: "Ăn sáng", categoryKey: "food" },
-      { kind: "expense", amount: 50_000, title: "Ăn trưa", categoryKey: "food" },
+      { kind: "expense", amount: 30_000, title: "Ăn sáng", categoryKey: "food_dining" },
+      { kind: "expense", amount: 50_000, title: "Ăn trưa", categoryKey: "food_dining" },
     ]);
     expect(parse("hôm qua lương 15tr thưởng 2tr").items).toMatchObject([
       { kind: "income", amount: 15_000_000, categoryKey: "salary", date: "2026-11-25" },
@@ -296,12 +296,12 @@ describe("several entries without commas, selling, and common places", () => {
   );
 
   it.each([
-    ["đi chợ 200k", "food"],
-    ["highlands 45k", "food"],
-    ["xanh sm 60k", "transport"],
+    ["đi chợ 200k", "food_groceries"],
+    ["highlands 45k", "food_drinks"],
+    ["xanh sm 60k", "transport_ride"],
     ["đi chơi 1tr2", "entertainment"],
-    ["tiền trọ 3tr", "housing"],
-    ["tiền nước 120k", "bills"],
+    ["tiền trọ 3tr", "housing_rent"],
+    ["tiền nước 120k", "bills_water"],
   ])("%s is filed under %s without asking the AI", (text, key) => {
     const r = parse(text);
     expect(r.items).toMatchObject([{ kind: "expense", categoryKey: key }]);

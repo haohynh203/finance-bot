@@ -40,7 +40,7 @@ describe("đọc thông báo ngân hàng", () => {
     expect(parseBankNotification("GD: +50,000VND ND: thanh toan tien nha")).toMatchObject({ kind: "income" });
   });
   it("lấy danh mục từ nội dung", () => {
-    expect(parseBankNotification("GD: -45,000VND ND: an trua com tam")).toMatchObject({ categoryKey: "food" });
+    expect(parseBankNotification("GD: -45,000VND ND: an trua com tam")).toMatchObject({ categoryKey: "food_dining" });
   });
 });
 

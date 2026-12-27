@@ -273,7 +273,7 @@ describe("Telegram webhook", () => {
         .map((b: { text: string }) => b.text);
     expect(labels()).toEqual(["Sửa"]);
     await h.send(h.callback(`edit:${tx.id}`));
-    expect(labels()).toEqual(expect.arrayContaining(["Hoàn tác", "Xong", "✓ Ăn uống"]));
+    expect(labels()).toEqual(expect.arrayContaining(["Hoàn tác", "Xong", "✓ Cà phê / Trà sữa"]));
     await h.send(h.callback(`ecat:${tx.id}:transport`));
     expect(labels()).toEqual(expect.arrayContaining(["✓ Di chuyển", "Xong"]));
     await h.send(h.callback(`fin:${tx.id}`));

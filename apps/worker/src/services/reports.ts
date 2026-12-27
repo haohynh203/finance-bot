@@ -42,6 +42,38 @@ export interface CategoryStat {
   icon: string;
   total: number;
   count: number;
+  previousTotal?: number;
+  change?: number | null;
+}
+
+export interface TagStat {
+  tag: string;
+  income: number;
+  expense: number;
+  net: number;
+  count: number;
+}
+
+/** Totals per tag (useful for trips/events spanning several categories). */
+export async function byTag(db: Db, userId: string, start: number, end: number): Promise<TagStat[]> {
+  const rows = await db.all<{ tag: string; income: number; expense: number; count: number }>(
+    `SELECT tg.tag,
+            COALESCE(SUM(CASE WHEN t.type = 'income' THEN t.amount END), 0) AS income,
+            COALESCE(SUM(CASE WHEN t.type = 'expense' THEN t.amount WHEN t.type = 'refund' THEN -t.amount END), 0) AS expense,
+            COUNT(*) AS count
+     FROM transaction_tags tg
+     JOIN transactions t ON t.id = tg.transaction_id
+     WHERE tg.user_id = ? AND t.user_id = ? AND t.deleted_at IS NULL
+       AND t.type IN ('income','expense','refund') AND t.occurred_at >= ? AND t.occurred_at < ?
+     GROUP BY tg.tag
+     ORDER BY expense DESC, income DESC
+     LIMIT 30`,
+    userId,
+    userId,
+    start,
+    end,
+  );
+  return rows.map((r) => ({ ...r, net: r.income - r.expense }));
 }
 
 /** Totals per top-level category (children roll up into their parent). Refunds reduce expense categories. */
@@ -209,12 +241,14 @@ const pct = (cur: number, prev: number) =>
 
 export async function buildReport(db: Db, userId: string, range: DateRange, tz: string): Promise<FullReport> {
   const prev = previousRange(range, tz);
-  const [s, p, top, inc] = await Promise.all([
+  const [s, p, top, prevTop, inc] = await Promise.all([
     summary(db, userId, range.start, range.end),
     summary(db, userId, prev.start, prev.end),
     byCategory(db, userId, range.start, range.end, "expense"),
+    byCategory(db, userId, prev.start, prev.end, "expense"),
     byCategory(db, userId, range.start, range.end, "income"),
   ]);
+  const prevMap = new Map(prevTop.map((c) => [c.categoryId, c.total]));
   const today = toLocalDate(Date.now(), tz);
   const lastDay = range.to < today ? range.to : today;
   const days = Math.max(1, Math.round((rangeFromDates(range.from, lastDay, tz).end - range.start) / 86_400_000));
@@ -224,7 +258,10 @@ export async function buildReport(db: Db, userId: string, range: DateRange, tz: 
     previous: p,
     change: { income: pct(s.income, p.income), expense: pct(s.expense, p.expense) },
     avgDailyExpense: Math.round(s.expense / days),
-    topCategories: top.slice(0, 10),
+    topCategories: top.slice(0, 10).map((c) => {
+      const previousTotal = prevMap.get(c.categoryId) ?? 0;
+      return { ...c, previousTotal, change: pct(c.total, previousTotal) };
+    }),
     incomeCategories: inc,
   };
 }

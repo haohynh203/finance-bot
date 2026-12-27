@@ -43,16 +43,16 @@ describe("natural language parser", () => {
   const one = (s: string) => parseTransactionText(s, TODAY).items;
 
   it.each([
-    ["Cà phê 25k", "expense", 25_000, "food"],
-    ["Ăn sáng 35 nghìn", "expense", 35_000, "food"],
+    ["Cà phê 25k", "expense", 25_000, "food_drinks"],
+    ["Ăn sáng 35 nghìn", "expense", 35_000, "food_dining"],
     ["Nhận lương 8 triệu", "income", 8_000_000, "salary"],
     ["Mua domain 250.000đ", "expense", 250_000, "domain"],
-    ["coffee 3k", "expense", 3_000, "food"],
+    ["coffee 3k", "expense", 3_000, "food_drinks"],
   ])("%s", (text, kind, amount, categoryKey) => expect(one(text)).toMatchObject([{ kind, amount, categoryKey }]));
 
   it("detects the wallet hint", () =>
     expect(one("Đổ xăng 50k bằng tiền mặt")).toMatchObject([
-      { amount: 50_000, categoryKey: "transport", walletHint: "tien mat", title: "Đổ xăng" },
+      { amount: 50_000, categoryKey: "transport_fuel", walletHint: "tien mat", title: "Đổ xăng" },
     ]));
 
   it("handles several transactions in one message, sharing the relative date", () => {

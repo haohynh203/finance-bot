@@ -54,6 +54,7 @@ export async function ensureUser(db: Db, p: TelegramProfile, defaultTz: string):
   }
   const userId = newId();
   const walletId = newId();
+  const catIds = new Map(DEFAULT_CATEGORIES.map((c) => [c.key, newId()]));
   const stmts = [
     db.stmt(
       `INSERT INTO users (id, telegram_id, username, first_name, last_name, language_code, created_at, updated_at)
@@ -87,10 +88,11 @@ export async function ensureUser(db: Db, p: TelegramProfile, defaultTz: string):
     ),
     ...DEFAULT_CATEGORIES.map((c, i) =>
       db.stmt(
-        `INSERT INTO categories (id, user_id, key, name, kind, icon, color, sort_order, created_at, updated_at)
-               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)`,
-        newId(),
+        `INSERT INTO categories (id, user_id, parent_id, key, name, kind, icon, color, sort_order, created_at, updated_at)
+               SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ?)`,
+        catIds.get(c.key)!,
         userId,
+        c.parentKey ? (catIds.get(c.parentKey) ?? null) : null,
         c.key,
         c.name,
         c.kind,

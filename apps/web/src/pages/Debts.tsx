@@ -1,10 +1,11 @@
 import { formatVnd } from "@finance/shared";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, Empty, ErrorState, Progress, Skeleton } from "../components/ui";
 import { EntityForm, type FieldDef } from "../features/EntityForm";
 import { useConfirm } from "../hooks/confirm";
 import { useAction, useApi } from "../hooks/data";
+import { useToast } from "../hooks/toast";
 import { api } from "../lib/api";
 import { formatDate } from "../lib/format";
 import type { DebtDto } from "../lib/types";
@@ -18,9 +19,20 @@ function dueText(d: DebtDto) {
 
 function DebtCard({ d, onPay }: { d: DebtDto; onPay: (d: DebtDto) => void }) {
   const confirm = useConfirm();
+  const toast = useToast();
   const payAll = useAction(() => api(`/debts/${d.id}/pay`, "POST", {}), "Đã ghi nhận");
   const remove = useAction(() => api(`/debts/${d.id}`, "DELETE"), "Đã xóa khoản nợ");
   const due = dueText(d);
+  const copyReminder = async () => {
+    const duePart = d.dueDate ? ` (hạn ${formatDate(d.dueDate)})` : "";
+    const msg = `Nhắc nhẹ nhé ${d.person}, khoản ${formatVnd(d.remaining)}${duePart} khi nào tiện bạn chuyển giúp mình nha. Cảm ơn!`;
+    try {
+      await navigator.clipboard.writeText(msg);
+      toast("Đã sao chép lời nhắc nợ", "ok");
+    } catch {
+      toast("Không thể sao chép tự động", "error");
+    }
+  };
   return (
     <li className="py-3">
       <div className="flex items-baseline justify-between gap-2">
@@ -54,6 +66,12 @@ function DebtCard({ d, onPay }: { d: DebtDto; onPay: (d: DebtDto) => void }) {
         <Button variant="outline" onClick={() => onPay(d)}>
           Trả một phần
         </Button>
+        {d.direction === "lent" && (
+          <Button variant="ghost" aria-label="Sao chép nhắc nợ" onClick={copyReminder}>
+            <Copy size={15} />
+            Nhắc nợ
+          </Button>
+        )}
         <Button
           variant="ghost"
           aria-label="Xóa khoản nợ"
@@ -91,6 +109,19 @@ export default function Debts() {
   const lent = list.filter((d) => d.direction === "lent");
   const borrowed = list.filter((d) => d.direction === "borrowed");
   const sum = (xs: DebtDto[]) => xs.reduce((s, d) => s + d.remaining, 0);
+  const byPerson = (() => {
+    const map = new Map<string, { name: string; net: number; count: number }>();
+    for (const d of list) {
+      const k = d.person.trim().toLowerCase();
+      const signed = d.direction === "lent" ? d.remaining : -d.remaining;
+      const cur = map.get(k);
+      if (cur) {
+        cur.net += signed;
+        cur.count++;
+      } else map.set(k, { name: d.person, net: signed, count: 1 });
+    }
+    return [...map.values()].filter((p) => p.count >= 2).sort((a, b) => Math.abs(b.net) - Math.abs(a.net));
+  })();
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -107,29 +138,47 @@ export default function Debts() {
       ) : !list.length ? (
         <Empty text="Không có khoản nợ nào. Nhắn bot “cho Nam mượn 500k” hoặc bấm Thêm." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card title={`Người khác nợ bạn · ${formatVnd(sum(lent))}`}>
-            {lent.length ? (
-              <ul className="divide-y divide-border">
-                {lent.map((d) => (
-                  <DebtCard key={d.id} d={d} onPay={setForm} />
+        <div className="space-y-4">
+          {byPerson.length > 0 && (
+            <Card title="Tổng hợp theo người">
+              <ul className="divide-y divide-border text-sm">
+                {byPerson.map((p) => (
+                  <li key={p.name} className="flex items-center justify-between gap-2 py-1.5">
+                    <span>
+                      {p.name} <span className="text-xs text-muted">· {p.count} khoản</span>
+                    </span>
+                    <span className="font-medium tabular-nums">
+                      {p.net > 0 ? `Nợ bạn ${formatVnd(p.net)}` : p.net < 0 ? `Bạn nợ ${formatVnd(-p.net)}` : "Hòa"}
+                    </span>
+                  </li>
                 ))}
               </ul>
-            ) : (
-              <Empty text="Không ai nợ bạn." />
-            )}
-          </Card>
-          <Card title={`Bạn đang nợ · ${formatVnd(sum(borrowed))}`}>
-            {borrowed.length ? (
-              <ul className="divide-y divide-border">
-                {borrowed.map((d) => (
-                  <DebtCard key={d.id} d={d} onPay={setForm} />
-                ))}
-              </ul>
-            ) : (
-              <Empty text="Bạn không nợ ai." />
-            )}
-          </Card>
+            </Card>
+          )}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card title={`Người khác nợ bạn · ${formatVnd(sum(lent))}`}>
+              {lent.length ? (
+                <ul className="divide-y divide-border">
+                  {lent.map((d) => (
+                    <DebtCard key={d.id} d={d} onPay={setForm} />
+                  ))}
+                </ul>
+              ) : (
+                <Empty text="Không ai nợ bạn." />
+              )}
+            </Card>
+            <Card title={`Bạn đang nợ · ${formatVnd(sum(borrowed))}`}>
+              {borrowed.length ? (
+                <ul className="divide-y divide-border">
+                  {borrowed.map((d) => (
+                    <DebtCard key={d.id} d={d} onPay={setForm} />
+                  ))}
+                </ul>
+              ) : (
+                <Empty text="Bạn không nợ ai." />
+              )}
+            </Card>
+          </div>
         </div>
       )}
       <p className="text-xs text-muted">

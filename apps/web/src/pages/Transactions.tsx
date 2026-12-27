@@ -1,4 +1,4 @@
-import { toLocalDate } from "@finance/shared";
+import { formatVnd, toLocalDate } from "@finance/shared";
 import { Copy, Download, EllipsisVertical, History, Pencil, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -87,6 +87,22 @@ export default function Transactions() {
     download(`/export/transactions.csv?${query}`, `finance-${toLocalDate(Date.now(), tz)}.csv`),
   );
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.pageSize)) : 1;
+  // Derive quick 1-tap templates from repeated transactions on the current page (no extra table or query).
+  const quickTemplates = (() => {
+    const map = new Map<string, { tx: TxDto; count: number }>();
+    for (const tx of q.data?.items ?? []) {
+      if (tx.deletedAt || (tx.type !== "expense" && tx.type !== "income") || !tx.title) continue;
+      const key = `${tx.type}|${tx.title.trim().toLowerCase()}|${tx.amount}|${tx.walletId}`;
+      const hit = map.get(key);
+      if (hit) hit.count++;
+      else map.set(key, { tx, count: 1 });
+    }
+    return [...map.values()]
+      .filter((x) => x.count >= 2)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+      .map((x) => x.tx);
+  })();
   const filter = (k: string, label: string, options: Array<[string, string]>) => (
     <Select aria-label={label} value={sp.get(k) ?? ""} onChange={(e) => set(k, e.target.value)}>
       <option value="">{label}</option>
@@ -106,6 +122,22 @@ export default function Transactions() {
           CSV
         </Button>
       </div>
+      {quickTemplates.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted">Ghi nhanh:</span>
+          {quickTemplates.map((tx) => (
+            <Button
+              key={tx.id}
+              variant="outline"
+              className="!py-1 !text-xs"
+              disabled={duplicate.isPending}
+              onClick={() => duplicate.mutate(tx.id)}
+            >
+              {tx.title} · {formatVnd(tx.amount)}
+            </Button>
+          ))}
+        </div>
+      )}
       <Card className="!p-3 sm:!p-5">
         <div className="flex gap-2 sm:hidden">
           <Button

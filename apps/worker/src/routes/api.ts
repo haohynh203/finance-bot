@@ -41,7 +41,7 @@ import {
   updateTransaction,
 } from "../services/ledger";
 import { listNotifications, markAllRead, notifyOnce } from "../services/notifications";
-import { buildReport, timeseries } from "../services/reports";
+import { buildReport, byTag, timeseries } from "../services/reports";
 import { contribute, contributions, createGoal, deleteGoal, listGoals, updateGoal } from "../services/savings";
 import { getSettings, updateSettings } from "../services/settings";
 import {
@@ -248,14 +248,15 @@ api.delete("/debts/:id", async (c) => {
 // Reports
 api.get("/reports", async (c) => {
   const r = range(c);
-  const [report, series, budgets, subs, goals] = await Promise.all([
+  const [report, series, tags, budgets, subs, goals] = await Promise.all([
     buildReport(db(c), uid(c), r, tz(c)),
     timeseries(db(c), uid(c), r, tz(c)),
+    byTag(db(c), uid(c), r.start, r.end),
     listBudgets(db(c), uid(c), tz(c)),
     listSubscriptions(db(c), uid(c), tz(c)),
     listGoals(db(c), uid(c)),
   ]);
-  return ok(c, { ...report, series, budgets, subscriptions: subs, goals });
+  return ok(c, { ...report, series, tags, budgets, subscriptions: subs, goals });
 });
 
 // Notifications

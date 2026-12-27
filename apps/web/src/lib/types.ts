@@ -8,5 +8,5 @@ export type { DebtDto } from "../../../worker/src/services/debts";
 export type { SubDto } from "../../../worker/src/services/subscriptions";
 export type { CalendarEvent } from "../../../worker/src/services/calendar";
 export type { SettingsDto } from "../../../worker/src/services/settings";
-export type { CategoryStat, FullReport, SeriesPoint } from "../../../worker/src/services/reports";
+export type { CategoryStat, FullReport, SeriesPoint, TagStat } from "../../../worker/src/services/reports";
 export type { IntakeResult } from "../../../worker/src/services/intake";
